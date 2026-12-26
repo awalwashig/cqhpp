@@ -44,7 +44,7 @@ option(${build_docs} "Builds docs" OFF)
 
 add_library(${PROJECT_NAME})
 add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
-target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_17)
+target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_26)
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra)
 
 
@@ -102,3 +102,74 @@ target_compile_options(${PROJECT_NAME} PRIVATE
   -fcontracts
   -fcontract-evaluation-semantic=observe
 )
+
+###############################################################################
+#                                   install                                   #
+###############################################################################
+
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/${PROJECT_NAME}"
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
+
+install(TARGETS ${PROJECT_NAME}
+  EXPORT "${PROJECT_NAME}Targets"
+)
+
+install(EXPORT "${PROJECT_NAME}Targets"
+  FILE "${PROJECT_NAME}Targets.cmake"
+  NAMESPACE ${namespace}::
+  DESTINATION ${cmake_config_dir}
+)
+
+include(CMakePackageConfigHelpers)
+write_basic_package_version_file(
+  "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}ConfigVersion.cmake"
+  VERSION "${PROJECT_VERSION}"
+  COMPATIBILITY SameMajorVersion
+)
+
+install(FILES
+  "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}Config.cmake"
+  "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}ConfigVersion.cmake"
+  DESTINATION ${cmake_config_dir}
+)
+
+###############################################################################
+#                                      EX                                     #
+###############################################################################
+
+
+message(CHECK_START "Building tests")
+if(${build_tests})
+    message(CHECK_PASS "yes")
+
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/tests)
+else()
+    message(CHECK_FAIL "no")
+endif()
+
+message(CHECK_START "Building examples")
+if(${build_examples})
+    message(CHECK_PASS "yes")
+
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/examples)
+else()
+    message(CHECK_FAIL "no")
+endif()
+
+message(CHECK_START "Building docs")
+if(${build_docs})
+    message(CHECK_PASS "yes")
+
+    find_package(Doxygen REQUIRED)
+
+    set(README_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Readme.md")
+    set(DOXYGEN_PROJECT_NAME "${PROJECT_NAME}")
+    set(DOXYGEN_PROJECT_BRIEF "${PROJECT_DESCRIPTION}")
+    set(DOXYGEN_USE_MDFILE_AS_MAINPAGE "${README_PATH}")
+    doxygen_add_docs(generate_docs include "${README_PATH}"
+        COMMENT "Generating docs")
+    add_dependencies(${PROJECT_NAME} generate_docs)
+else()
+    message(CHECK_FAIL "no")
+endif()

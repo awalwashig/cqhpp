@@ -1,6 +1,8 @@
 #ifndef CQ_HPP
 #define CQ_HPP
 
+#include <cqhpp/export.hpp>
+
 #include <boost/asio.hpp>
 #include <boost/asio/ssl.hpp>
 #include <boost/beast.hpp>
@@ -12,7 +14,7 @@
 #include <memory>
 #include <string>
 
-class cqhpp {
+class CQHPP_EXPORT cqhpp {
 public:
     static void Test();
 };
