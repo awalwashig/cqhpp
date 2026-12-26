@@ -1,28 +1,102 @@
 cmake_minimum_required(VERSION 3.32)
 
-project(cqhpp)
+project(cqhpp
+  VERSION 0.0.1
+  DESCRIPTION "The cqhpp"
+  LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+set(namespace ${PROJECT_NAME})
+string(TOUPPER ${PROJECT_NAME} UPPER_PROJECT_NAME)
+
+message(CHECK_START "Checking ${UPPER_PROJECT_NAME}_SHARED_LIBS")
+if(DEFINED ${UPPER_PROJECT_NAME}_SHARED_LIBS)
+  set(BUILD_SHARED_LIBS ${UPPER_PROJECT_NAME}_SHARED_LIBS)
+  message(CHECK_PASS "${${UPPER_PROJECT_NAME}_SHARED_LIBS}")
+else()
+  message(CHECK_FAIL "${BUILD_SHARED_LIBS}")
+endif()
+
+message(CHECK_START "Building shared libraries")
+if(BUILD_SHARED_LIBS)
+  message(CHECK_PASS "yes")
+else()
+  message(CHECK_FAIL "no")
+endif()
+
+
+set(export_header_name "export.hpp")
+set(export_file_name "${CMAKE_CURRENT_SOURCE_DIR}/include/${PROJECT_NAME}/${export_header_name}")
+
+include(GNUInstallDirs)
+set(cmake_config_dir ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME})
+set(build_tests ${UPPER_PROJECT_NAME}_BUILD_TESTS)
+set(build_examples ${UPPER_PROJECT_NAME}_BUILD_EXAMPLES)
+set(build_docs ${UPPER_PROJECT_NAME}_BUILD_DOCS)
+
+option(${build_tests} "Builds tests" OFF)
+option(${build_examples} "Builds examples" OFF)
+option(${build_docs} "Builds docs" OFF)
+
+
+add_library(${PROJECT_NAME})
+add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
+target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_17)
+target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra)
+
+
+if(NOT BUILD_SHARED_LIBS)
+  target_compile_definitions(${PROJECT_NAME} PUBLIC ${UPPER_PROJECT_NAME}_STATIC_DEFINE)
+endif()
+
+include(GenerateExportHeader)
+generate_export_header(${PROJECT_NAME}
+  EXPORT_FILE_NAME ${export_file_name}
+)
+
+
+if(NOT DEFINED CMAKE_CXX_VISIBILITY_PRESET)
+  set_target_properties(${PROJECT_NAME} PROPERTIES
+    CXX_VISIBILITY_PRESET hidden
+  )
+endif()
+if(NOT DEFINED CMAKE_VISIBILITY_INLINES_HIDDEN)
+  set_target_properties(${PROJECT_NAME} PROPERTIES
+    VISIBILITY_INLINES_HIDDEN ON
+  )
+endif()
+
+set_target_properties(${PROJECT_NAME} PROPERTIES
+  SOVERSION ${PROJECT_VERSION_MAJOR}
+  VERSION ${PROJECT_VERSION}
+)
+
+# include<>
+target_include_directories(${PROJECT_NAME}
+  PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+  PUBLIC
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+  "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
+)
+
+target_sources(${PROJECT_NAME} PRIVATE
+  src/cqhpp.cpp
+)
+
 find_package(Boost CONFIG REQUIRED)
 find_package(OpenSSL REQUIRED)
 
-add_executable(main
-  src/main.cpp
-)
 
-target_include_directories(main PRIVATE
-  ${CMAKE_CURRENT_SOURCE_DIR}/include
-)
-
-target_link_libraries(main PRIVATE
+target_link_libraries(${PROJECT_NAME} PRIVATE
   Boost::headers
   OpenSSL::SSL
 )
 
-target_compile_options(main PRIVATE
+target_compile_options(${PROJECT_NAME} PRIVATE
   -g
   -freflection
   -fcontracts

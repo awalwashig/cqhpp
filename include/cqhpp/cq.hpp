@@ -13,7 +13,8 @@
 #include <string>
 
 class cqhpp {
-
+public:
+    static void Test();
 };
 
 
